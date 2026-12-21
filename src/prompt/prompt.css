@@ -1,0 +1,9 @@
+/* The box on a page is as large as what is in it. */
+html, body { width: auto; }
+body { background: var(--porcelain); min-height: 0; }
+op-prompt { display: block; }
+.prompt-top { align-items: center; display: flex; gap: 10px; padding: 12px 16px 0; }
+.prompt-top img { height: 24px; width: 24px; }
+.prompt-top h2 { flex: 1; font-size: 19px; }
+.prompt-locked { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 16px; }
+.prompt-locked .btn { width: 100%; }

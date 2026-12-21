@@ -1,37 +1,27 @@
 {
   "name": "ownpass-chrome-extension",
-  "version": "1.0.0",
-  "description": "The OwnPass Chrome extension.",
-  "keywords": [
-    "chrome",
-    "ownpass",
-    "password"
-  ],
-  "author": {
-    "name": "Walter Tamboere",
-    "email": "walter@tamboer.nl",
-    "url": "http://waltertamboer.nl"
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc && node build.mjs",
+    "typecheck": "tsc",
+    "test": "vitest run"
   },
-  "license": "proprietary",
   "dependencies": {
-    "crypto-js": "^3.1.8",
-    "jquery": "^2.2.1",
-    "node-rsa": "^0.4.2",
-    "ownpass-pattern-library": "^1.0.0"
+    "@ownpass/design-system": "git+https://github.com/ownpass/design-system.git#v0.2.2",
+    "@ownpass/web-core": "git+https://github.com/ownpass/web-core.git#v0.2.0",
+    "libsodium-wrappers-sumo": "^0.8.4",
+    "lit": "^3.3.3",
+    "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {
-    "grunt": "~0.4.5",
-    "grunt-browserify": "^5.0.0",
-    "grunt-contrib-clean": "^1.0.0",
-    "grunt-contrib-compress": "^1.1.0",
-    "grunt-contrib-concat": "^1.0.1",
-    "grunt-contrib-copy": "^1.0.0",
-    "grunt-contrib-jshint": "^1.0.0",
-    "grunt-contrib-sass": "^1.0.0",
-    "grunt-contrib-uglify": "^2.0.0",
-    "grunt-contrib-watch": "^1.0.0",
-    "grunt-exec": "^1.0.1",
-    "grunt-webstore-upload": "^0.9.4",
-    "load-grunt-config": "^0.19.2"
+    "@types/chrome": "^0.3.10",
+    "@types/libsodium-wrappers-sumo": "^0.7.8",
+    "@types/node": "^26.6.12",
+    "happy-dom": "^21.0.4",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "types": ["vite/client", "node", "chrome"],
+    "typeRoots": ["./node_modules/@types", "./node_modules"],
+    "paths": {
+      "@ownpass/web-core/*": ["./node_modules/@ownpass/web-core/dist/*"],
+      "lit": ["./node_modules/lit"],
+      "libsodium-wrappers-sumo": ["./node_modules/libsodium-wrappers-sumo/dist/modules-sumo-esm/libsodium-wrappers.d.mts"],
+      "qrcode-generator": ["./node_modules/qrcode-generator"]
+    }
+  },
+  "include": ["src", "test"]
+}

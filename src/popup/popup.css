@@ -1,0 +1,48 @@
+/* On top of the stylesheet of the web app, whose narrow-screen rules already apply at this width. */
+html, body { width: 380px; }
+body { background: var(--porcelain); max-height: 600px; min-height: 420px; }
+
+.popup h1 { font-size: 22px; }
+.popup-top { align-items: center; background: var(--porcelain); display: flex; gap: 10px; min-height: 56px; padding: 10px 12px 6px 16px; position: sticky; top: 0; z-index: 3; }
+.popup-top img { height: 26px; width: 26px; }
+.popup-top h2 { flex: 1; font-size: 22px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* A short screen still fills the popup, so the tabs are at the bottom. A long one scrolls between the title and the tabs. */
+.popup { display: flex; flex-direction: column; min-height: 420px; }
+.popup-body { display: flex; flex: 1; flex-direction: column; }
+.popup-pad { padding: 20px; }
+.popup-pad.form, .popup .item-form { display: grid; gap: 12px; }
+.popup .item-form { padding: 4px 16px 16px; }
+.popup-search { padding: 6px 12px 0; }
+.popup h3 { color: var(--muted); font: 700 12px 'Red Hat Text', system-ui, sans-serif; letter-spacing: .06em; padding: 10px 16px 4px; text-transform: uppercase; }
+.popup op-notice { margin: 8px 12px 0; }
+.popup .popup-pad op-notice { margin: 0; }
+
+/* The rows of a list, with the buttons of an item beside it. */
+.entries { display: grid; gap: 6px; padding: 6px 12px; }
+.login { align-items: center; display: flex; gap: 4px; }
+.login op-entry-card { flex: 1; min-width: 0; }
+.popup op-empty { margin: 6px 12px; }
+
+.popup .fields { display: grid; gap: 4px; }
+.popup .settings { display: grid; gap: 12px; }
+
+/* The generator of the web app. The title is in the bar above. */
+.popup .page { padding: 4px 12px 12px; }
+.popup .page op-page-head { display: none; }
+.popup .gen { gap: 14px; margin-top: 0; }
+
+.tabs { background: var(--white); border-top: 1px solid var(--line); bottom: 0; display: flex; margin-top: auto; position: sticky; z-index: 3; }
+.tabs button { align-items: center; background: none; border: 0; color: var(--muted); cursor: pointer; display: flex; flex: 1; flex-direction: column; font: 500 12px 'Red Hat Text', system-ui, sans-serif; gap: 2px; padding: 8px 0; }
+.tabs button span { border-radius: 14px; display: flex; padding: 3px 18px; }
+.tabs button[aria-current=page] { color: var(--ink); }
+.tabs button[aria-current=page] span { background: var(--green-tint); color: var(--green-dark); }
+
+/* "Log out instead" and "Start over": a quiet second choice under the main button, not a web link. */
+.popup op-auth .links { margin-top: 8px; text-align: center; }
+.popup op-auth .links a, .popup .start-over { border-radius: 8px; color: var(--muted); display: block; font-size: 13px; font-weight: 500; padding: 8px; text-align: center; text-decoration: none; }
+
+/* Floats above the tabs, as in the Android app. The space under the list keeps the last row clear of it. */
+.add { align-items: center; background: var(--green-dark); border: 0; border-radius: 16px; bottom: 74px; box-shadow: 0 4px 12px rgb(0 38 62 / 28%); color: var(--white); cursor: pointer; display: flex; height: 48px; justify-content: center; position: fixed; right: 14px; width: 48px; z-index: 4; }
+.add:hover { filter: brightness(1.12); }
+.popup-body:has(+ .add) { padding-bottom: 68px; }
