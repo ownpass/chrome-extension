@@ -9,7 +9,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ownpass/design-system": "git+https://github.com/ownpass/design-system.git#v0.2.2",
+    "@ownpass/design-system": "git+https://github.com/ownpass/design-system.git#v0.2.3",
     "@ownpass/web-core": "git+https://github.com/ownpass/web-core.git#v0.2.0",
     "libsodium-wrappers-sumo": "^0.8.4",
     "lit": "^3.3.3",
