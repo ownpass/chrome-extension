@@ -26,6 +26,8 @@ body { background: var(--porcelain); max-height: 600px; min-height: 420px; }
 
 .popup .fields { display: grid; gap: 4px; }
 .popup .settings { display: grid; gap: 12px; }
+/* The checkbox keeps a bottom margin for forms, which pushes it off the middle of a row. */
+.popup .settings op-checkbox { margin-bottom: -8px; }
 
 /* The generator of the web app. The title is in the bar above. */
 .popup .page { padding: 4px 12px 12px; }

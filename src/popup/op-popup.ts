@@ -401,14 +401,14 @@ export class OpPopup extends LightElement {
     private renderSettings(session: State): TemplateResult {
         return html`<div class="popup-pad settings">
             <div role="list">
-                ${session.account ? html`<op-list-row role="listitem" heading="Signed in as" detail=${session.account.email}></op-list-row>` : nothing}
                 <op-list-row role="listitem" heading="Server" detail=${session.server ? new URL(session.server).host : ''}>
                     <op-button slot="actions" size="small" variant="quiet" @click=${() => this.go('server')}>Change</op-button></op-list-row>
                 <op-list-row role="listitem" heading="Offer to save logins" detail="Reads the login forms you send on websites.">
                     <op-checkbox slot="actions" ?checked=${this.offerSave} aria-label="Offer to save logins" @op-change=${() => this.toggleOfferSave()}></op-checkbox></op-list-row>
             </div>
             <op-button block variant="quiet" @click=${() => void chrome.tabs.create({ url: session.server ?? '' })}>Open the web vault</op-button>
-            ${session.status === 'signedOut' ? nothing : html`<op-button block variant="danger" @click=${() => this.act('logout')}>Log out</op-button>`}
+            ${session.account && session.status !== 'signedOut' ? html`<div role="list"><op-list-row role="listitem" heading="Signed in as" detail=${session.account.email}>
+                <op-button slot="actions" size="small" variant="danger" @click=${() => this.act('logout')}>Log out</op-button></op-list-row></div>` : nothing}
             ${this.error ? html`<op-notice variant="error">${this.error}</op-notice>` : nothing}</div>`;
     }
 
