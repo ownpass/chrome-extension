@@ -5,6 +5,7 @@ import { serverInfo } from '@ownpass/web-core/auth/register';
 import { unlockVault } from '@ownpass/web-core/auth/unlock';
 import { fromB64u, toB64u } from '@ownpass/web-core/crypto/encoding';
 import { initCrypto } from '@ownpass/web-core/crypto/primitives';
+import { SiteIcons } from '@ownpass/web-core/vault/icons';
 import { typeById } from '@ownpass/web-core/vault/itemTypes';
 import { fingerprintOf, LocalPinStore, Pins } from '@ownpass/web-core/vault/pins';
 import { Sharing } from '@ownpass/web-core/vault/sharing';
@@ -65,6 +66,8 @@ interface Memory {
 
 interface Open {
     vault: Vault;
+    /** Website icons, in memory only and gone with the vault. */
+    icons: SiteIcons;
     sharing: Sharing;
     syncedAt: number;
     warnings: string[];
@@ -86,11 +89,26 @@ export class Controller {
 
     /** One thing at a time, so a lock cannot slip between the steps of a login or a sync. */
     handle<T extends Request>(request: T): Promise<Responses[T['type']]> {
+        if (request.type === 'icon') return this.icon(request.itemId) as Promise<Responses[T['type']]>;
+
         return this.queued(async () => {
             await this.lockIfIdle();
 
             return await this.run(request) as Responses[T['type']];
         });
+    }
+
+    /** The website icon of an item. Only the lookup waits its turn: a slow website must not hold up the rest. */
+    private async icon(itemId: string): Promise<string | null> {
+        const { found } = await this.queued(async () => {
+            await this.lockIfIdle();
+            const item = this.open?.vault.items.get(itemId);
+
+            // Wrapped, or the queue would wait for the download.
+            return { found: item && this.open ? this.open.icons.load(item.fields.url ?? '') : null };
+        });
+
+        return found;
     }
 
     /** A page reported a sign in. The address comes from the browser, never from the page. */
@@ -250,7 +268,7 @@ export class Controller {
             await vault.loadTypes();
             await sharing.loadDirectory().catch(() => undefined);
             const report = await vault.sync();
-            this.open = { vault, sharing, syncedAt: this.platform.now(), warnings: warningsOf(report) };
+            this.open = { vault, sharing, icons: new SiteIcons(this.api), syncedAt: this.platform.now(), warnings: warningsOf(report) };
         } else if (this.platform.now() - this.open.syncedAt >= SYNC_AFTER_MS) {
             try {
                 const report = await this.open.vault.sync();

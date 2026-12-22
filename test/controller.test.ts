@@ -44,8 +44,9 @@ const platform = (): Platform => ({
         const { pathname } = new URL(String(url));
         bearers.push(new Headers(init?.headers).get('Authorization'));
         sent.push({ path: pathname, body: String(init?.body ?? '') });
-        if (pathname === '/v1/server') return json({ name: 'Home', setupRequired: false });
+        if (pathname === '/v1/server') return json({ name: 'Home', setupRequired: false, icons: true });
         if (pathname === '/v1/item-types') return json([]);
+        if (pathname === '/v1/icons') return json({ icon: { type: 'image/png', data: 'aWNvbg==' } });
         if (pathname === '/v1/records' && init?.method === 'POST') {
             const made = { ...(JSON.parse(String(init.body)) as Record<string, unknown>), ownerId: account.body.accountId, revision: 1, access: 'owner', keyType: 'vault', createdAt: '2026-01-02T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z', deletedAt: null };
             records = [...records, made];
@@ -582,5 +583,30 @@ describe('Controller number on the button', () => {
         await controller.wake();
 
         expect(session.values.keys).toBeUndefined();
+    });
+});
+
+describe('Controller website icons', () => {
+    it('asks the server for the domain of the item only', async () => {
+        // Arrange
+        const controller = await loggedIn();
+        await controller.handle({ type: 'items', tabId: null });
+
+        // Act
+        const icon = await controller.handle({ type: 'icon', itemId: String(record.id) });
+
+        // Assert
+        expect(icon).toBe('data:image/png;base64,aWNvbg==');
+        expect(sent.filter((r) => r.path === '/v1/icons').map((r) => r.body)).toEqual(['{"domain":"site.example"}']);
+    });
+
+    it('gives nothing while the vault is locked', async () => {
+        const controller = await loggedIn();
+        await controller.handle({ type: 'items', tabId: null });
+        await controller.handle({ type: 'lock' });
+
+        const icon = await controller.handle({ type: 'icon', itemId: String(record.id) });
+
+        expect(icon).toBeNull();
     });
 });

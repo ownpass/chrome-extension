@@ -5,6 +5,7 @@ import { copyText, setClipboardClearer } from '@ownpass/web-core/ui/clipboard';
 import { errorText } from '@ownpass/web-core/ui/common';
 import '@ownpass/web-core/ui/generator';
 import { itemInput } from '@ownpass/web-core/ui/itemInput';
+import { siteIcon } from '@ownpass/web-core/ui/siteIcon';
 import { typeIcon } from '@ownpass/web-core/ui/typeIcons';
 import { safeUrl, typeById, type ItemField, type ItemType } from '@ownpass/web-core/vault/itemTypes';
 import { totpCode } from '@ownpass/web-core/vault/totp';
@@ -57,6 +58,8 @@ export class OpPopup extends LightElement {
     declare linking: boolean;
     declare chosen: ItemSummary | null;
     private tabId: number | null = null;
+    /** Asked once per item while the popup is open. */
+    private readonly icons = new Map<string, Promise<string | null>>();
 
     constructor() {
         super();
@@ -128,6 +131,7 @@ export class OpPopup extends LightElement {
 
     private async load(): Promise<void> {
         try {
+            this.icons.clear();
             this.list = await ask({ type: 'items', tabId: this.tabId });
         } catch (e) {
             // The session may have ended or the vault locked while we asked.
@@ -473,7 +477,7 @@ export class OpPopup extends LightElement {
         const item = this.chosen;
         const cancel = () => { this.linking = false; this.chosen = null; this.search = ''; this.error = ''; };
         if (item) {
-            return html`<div class="popup-pad form"><op-list-row heading=${item.name} detail=${item.username || 'No username'}><span slot="icon">${typeIcon(item.typeId)}</span></op-list-row>
+            return html`<div class="popup-pad form"><op-list-row heading=${item.name} detail=${item.username || 'No username'}><span slot="icon">${this.iconOf(item)}</span></op-list-row>
                 <p>Also use this login on <strong>${list.site}</strong>?</p>
                 <p class="muted">OwnPass will then fill its password there. Only do this when you know the site belongs to the same owner.</p>
                 ${this.error ? html`<op-notice variant="error">${this.error}</op-notice>` : nothing}
@@ -485,7 +489,7 @@ export class OpPopup extends LightElement {
 
         return html`<div class="popup-search"><op-input type="search" search hide-label label="Search your logins" placeholder=${`Which login belongs to ${list.site}?`} autocomplete="off" autofocus
                 @op-input=${(e: CustomEvent<{ value: string }>) => { this.search = e.detail.value; }}></op-input></div>
-            <div class="entries">${found.map((i) => html`<op-entry-card entryId=${i.id} heading=${i.name} detail=${i.username} @op-select=${() => { this.chosen = i; }}><span slot="icon">${typeIcon(i.typeId)}</span></op-entry-card>`)}</div>
+            <div class="entries">${found.map((i) => html`<op-entry-card entryId=${i.id} heading=${i.name} detail=${i.username} @op-select=${() => { this.chosen = i; }}><span slot="icon">${this.iconOf(i)}</span></op-entry-card>`)}</div>
             <div class="popup-search"><op-button block variant="quiet" @click=${cancel}>Cancel</op-button></div>`;
     }
 
@@ -507,9 +511,19 @@ export class OpPopup extends LightElement {
 
     private renderList(items: ItemSummary[]): TemplateResult {
         return html`<div class="entries">${items.map((item) => html`<div class="login" data-name=${item.name}>
-            <op-entry-card entryId=${item.id} heading=${item.name} detail=${item.username || item.type} @op-select=${() => void this.openItem(item.id)}><span slot="icon">${typeIcon(item.typeId)}</span></op-entry-card>
+            <op-entry-card entryId=${item.id} heading=${item.name} detail=${item.username || item.type} @op-select=${() => void this.openItem(item.id)}><span slot="icon">${this.iconOf(item)}</span></op-entry-card>
             ${item.matches ? html`<op-button size="small" data-action="fill" @click=${() => this.fill(item)}>Fill</op-button>` : nothing}
             ${this.renderCopy(item)}</div>`)}</div>`;
+    }
+
+    private iconOf(item: ItemSummary): unknown {
+        let icon = this.icons.get(item.id);
+        if (!icon) {
+            icon = ask({ type: 'icon', itemId: item.id }).catch(() => null);
+            this.icons.set(item.id, icon);
+        }
+
+        return siteIcon(item.typeId, icon);
     }
 
     /** One button per item: it copies the only value there is, or asks which one in a menu. */

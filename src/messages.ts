@@ -22,6 +22,7 @@ export type Request =
     | { type: 'types' }
     | { type: 'create'; itemType: string; name: string; fields: Record<string, string> }
     | { type: 'item'; itemId: string }
+    | { type: 'icon'; itemId: string }
     | { type: 'update'; itemId: string; revision: number; name: string; fields: Record<string, string> }
     | { type: 'fill'; itemId: string; tabId: number }
     | { type: 'trustKey'; accountId: string }
@@ -118,6 +119,8 @@ export interface Responses {
     types: ItemType[];
     create: null;
     item: ItemDetail;
+    /** A data URL, or null when the item has no website icon. */
+    icon: string | null;
     /** True when somebody else changed the item first, and this edit was kept as a copy. */
     update: { conflict: boolean };
     fill: FillResult;
