@@ -323,7 +323,7 @@ export class OpPopup extends LightElement {
         });
 
         const content = url ? html`<a href=${url} target="_blank" rel="noreferrer">${value}</a>`
-            : f.otp ? html`${text}` : f.secret && f.type !== 'textarea' && !f.otp ? html`<op-password .value=${value} ?shown=${!hidden}></op-password>` : text;
+            : f.otp ? html`${text}` : f.secret && f.type !== 'textarea' && !f.otp ? html`<op-password .value=${value} .shown=${!hidden}></op-password>` : text;
 
         return html`<op-data-row label=${f.label} ?long=${f.type === 'textarea'}>
             <op-copyable label=${`Copy ${f.label.toLowerCase()}`} ?mono=${f.secret === true || f.otp === true} @op-copy=${copy}>${content}</op-copyable>
