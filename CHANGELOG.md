@@ -6,6 +6,8 @@ All notable changes to the OwnPass Chrome extension are listed here. The format 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Added
 
 - Delete an item, or remove one somebody shares with you, from its screen.
@@ -46,5 +48,6 @@ All notable changes to the OwnPass Chrome extension are listed here. The format 
 
 - Showing a hidden field in the popup.
 
-[Unreleased]: https://github.com/ownpass/chrome-extension/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ownpass/chrome-extension/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ownpass/chrome-extension/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ownpass/chrome-extension/releases/tag/v0.1.0
