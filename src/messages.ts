@@ -24,6 +24,7 @@ export type Request =
     | { type: 'item'; itemId: string }
     | { type: 'icon'; itemId: string }
     | { type: 'update'; itemId: string; revision: number; name: string; fields: Record<string, string> }
+    | { type: 'delete'; itemId: string; revision: number }
     | { type: 'fill'; itemId: string; tabId: number }
     | { type: 'trustKey'; accountId: string }
     | { type: 'copied' }
@@ -32,6 +33,8 @@ export type Request =
     | { type: 'pendingPassword' }
     | { type: 'dismissPending'; never: boolean }
     | { type: 'openPopup' }
+    | { type: 'neverList' }
+    | { type: 'allowSite'; origin: string }
     | { type: 'addSite'; itemId: string; tabId: number };
 
 /** What the person saves, as they may have corrected it. An empty password keeps the one that was typed on the page. */
@@ -89,6 +92,8 @@ export interface ItemDetail {
     /** What an edit is based on, so it cannot silently overwrite a newer version. */
     revision: number;
     canEdit: boolean;
+    /** False for an item somebody else shares: it can only be taken off your own list. */
+    owner: boolean;
 }
 
 export interface ItemList {
@@ -123,6 +128,7 @@ export interface Responses {
     icon: string | null;
     /** True when somebody else changed the item first, and this edit was kept as a copy. */
     update: { conflict: boolean };
+    delete: null;
     fill: FillResult;
     trustKey: null;
     copied: null;
@@ -131,6 +137,10 @@ export interface Responses {
     pendingPassword: string;
     dismissPending: null;
     openPopup: null;
+    /** The websites a login is never offered to be saved for. */
+    neverList: string[];
+    /** The list without that website. */
+    allowSite: string[];
     addSite: null;
 }
 

@@ -21,7 +21,7 @@ The result is `dist`.
 4. Enter the address of your OwnPass web app (the API is expected under `/v1` there). HTTPS is required, except for `http://localhost` during development (`http://localhost:5173` with the web app
    running from `ownpass/web-app`).
 
-The server must have an account already. Setting up a server, accepting an invitation, recovery, sharing and deleting items are done
+The server must have an account already. Setting up a server, accepting an invitation, recovery, and sharing items are done
 in the web app.
 
 After a new build, press the reload button of the extension. That locks it and ends its session.
@@ -45,7 +45,7 @@ The menu names no item, because Chrome keeps the menus of extensions on disk.
 ## More than one website
 
 A login is only filled on its exact address. When a site signs you in somewhere else, open OwnPass on the site and
-choose "Use a saved login here". The address is added under "Other websites" of the login, which can also be edited by
+choose "Use an existing one". The address is added under "Other websites" of the login, which can also be edited by
 hand, one address on each line.
 
 ## Offer to save logins

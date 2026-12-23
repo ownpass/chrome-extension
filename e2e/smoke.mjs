@@ -114,7 +114,7 @@ try {
     assert.equal(await badge('http://other.localhost/*'), '');
     step('shows the number of logins of a site on the toolbar button');
 
-    await click(popup, 'Use a saved login here');
+    await click(popup, 'Use an existing one');
     await (await popup.waitForSelector('.entries op-entry-card')).click();
     await popup.screenshot({ path: `${shots}/6-link.png` });
     await click(popup, 'Use it here');

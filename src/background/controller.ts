@@ -362,7 +362,7 @@ export class Controller {
         const { item, open } = await this.item(id);
         const type = typeById(open.vault.types, item.type) ?? { id: item.type, label: item.type, fields: Object.keys(item.fields).map((name) => ({ name, label: name })) };
 
-        return { id, type, name: item.name, fields: item.fields, revision: item.revision, canEdit: item.access !== 'view' };
+        return { id, type, name: item.name, fields: item.fields, revision: item.revision, canEdit: item.access !== 'view', owner: item.access === 'owner' };
     }
 
     private async update(id: string, revision: number, name: string, fields: Record<string, string>): Promise<{ conflict: boolean }> {
@@ -373,6 +373,16 @@ export class Controller {
         const result = await open.vault.update({ ...item, revision }, name.trim(), fields);
 
         return { conflict: result.conflictCopy !== undefined };
+    }
+
+    /** The owner deletes the item for everyone. Somebody it was shared with only leaves it. */
+    private async remove(id: string, revision: number): Promise<null> {
+        const { item, open } = await this.item(id);
+        // The revision the person was looking at, so a change made since is not thrown away unseen.
+        if (item.access === 'owner') await open.vault.remove({ ...item, revision });
+        else await open.vault.leave(item);
+
+        return null;
     }
 
     private async fill(id: string, tabId: number, near = false): Promise<FillResult> {
@@ -398,6 +408,13 @@ export class Controller {
         const { neverSave } = await this.platform.local.get('neverSave');
 
         return Array.isArray(neverSave) ? neverSave as string[] : [];
+    }
+
+    private async allowSite(origin: string): Promise<string[]> {
+        const left = (await this.neverList()).filter((o) => o !== origin);
+        await this.platform.local.set({ neverSave: left });
+
+        return left;
     }
 
     private async hold(pageUrl: string, username: string, password: string, tabId: number): Promise<void> {
@@ -635,6 +652,11 @@ export class Controller {
 
                 return this.detail(request.itemId);
             }
+            case 'delete': {
+                await this.touch();
+
+                return this.remove(request.itemId, request.revision);
+            }
             case 'update': {
                 await this.touch();
 
@@ -653,6 +675,8 @@ export class Controller {
                 return this.addSite(request.itemId, request.tabId);
             }
             case 'openPopup': return this.platform.openPopup().then(() => null);
+            case 'neverList': return this.neverList();
+            case 'allowSite': return this.allowSite(request.origin);
             case 'savePending': {
                 await this.touch();
 

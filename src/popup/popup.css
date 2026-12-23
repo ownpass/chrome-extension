@@ -1,30 +1,60 @@
 /* On top of the stylesheet of the web app, whose narrow-screen rules already apply at this width. */
 html, body { width: 380px; }
 body { background: var(--porcelain); max-height: 600px; min-height: 420px; }
+/* In a window of its own, which can have any size, the popup is a column in the middle of it. */
+html.window { background: var(--porcelain); width: auto; }
+html.window body { margin: 0 auto; max-height: none; }
+html.window .popup { height: 100vh; max-height: none; min-height: 0; }
+html.window .add { right: max(14px, calc(50% - 176px)); }
 
 .popup h1 { font-size: 22px; }
 .popup-top { align-items: center; background: var(--porcelain); display: flex; gap: 10px; min-height: 56px; padding: 10px 12px 6px 16px; position: sticky; top: 0; z-index: 3; }
 .popup-top img { height: 26px; width: 26px; }
 .popup-top h2 { flex: 1; font-size: 22px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* A short screen still fills the popup, so the tabs are at the bottom. A long one scrolls between the title and the tabs. */
-.popup { display: flex; flex-direction: column; min-height: 420px; }
-.popup-body { display: flex; flex: 1; flex-direction: column; }
+/* A short screen still fills the popup, so the tabs are at the bottom. A long one scrolls between the title and the tabs,
+   which stay where they are. */
+.popup { display: flex; flex-direction: column; max-height: 600px; min-height: 420px; }
+.popup-body { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; }
+/* What does not fit scrolls instead of being squeezed. */
+.popup-body > * { flex-shrink: 0; }
 .popup-pad { padding: 20px; }
+/* The space under a field of the design system is for forms without a gap of their own. */
+.popup-pad.form > :is(op-input, op-secret-input), .popup .item-form :is(op-input, op-secret-input) { margin-bottom: -16px; }
+/* The login and unlock forms are white down to the bottom. */
+.popup-body:has(> op-unlock, > op-auth) { background: var(--white); }
 .popup-pad.form, .popup .item-form { display: grid; gap: 12px; }
 .popup .item-form { padding: 4px 16px 16px; }
 .popup-search { padding: 6px 12px 0; }
 .popup h3 { color: var(--muted); font: 700 12px 'Red Hat Text', system-ui, sans-serif; letter-spacing: .06em; padding: 10px 16px 4px; text-transform: uppercase; }
 .popup op-notice { margin: 8px 12px 0; }
 .popup .popup-pad op-notice { margin: 0; }
+/* In the login and unlock forms a notice is as wide as the fields, with room above the button. */
+.popup op-auth-layout form op-notice { margin: 4px 0 16px; }
 
 /* The rows of a list, with the buttons of an item beside it. */
-.entries { display: grid; gap: 6px; padding: 6px 12px; }
-.login { align-items: center; display: flex; gap: 4px; }
-.login op-entry-card { flex: 1; min-width: 0; }
+.entries { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); padding: 6px 12px; }
+/* One box around the item and its buttons. The card of the design system has no room for buttons. */
+.login { align-items: center; background: var(--white); border: 1px solid var(--line); border-radius: var(--op-radius-card); display: flex; gap: 4px; padding-right: 8px; }
+.login:hover { border-color: var(--green-dark); box-shadow: var(--op-shadow-card); }
+.login .open { align-items: center; background: none; border: 0; border-radius: var(--op-radius-card); color: var(--ink); cursor: pointer; display: flex; flex: 1; font: 400 15px/1.5 'Red Hat Text', system-ui, sans-serif; gap: 14px; min-width: 0; padding: 12px 8px 12px 16px; text-align: left; }
+.login .tile { align-items: center; background: var(--green-tint); border-radius: 10px; color: var(--green-dark); display: flex; flex: none; height: 44px; justify-content: center; width: 44px; }
+.login .text { min-width: 0; }
+.login strong, .login small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.login small { color: var(--muted); font-size: 14px; }
 .popup op-empty { margin: 6px 12px; }
+.nothing-here { color: var(--muted); font-size: 14px; padding: 2px 16px 8px; }
+.nothing-here button { background: none; border: 0; border-radius: 4px; color: var(--green-dark); cursor: pointer; font: inherit; font-weight: 700; padding: 0; }
+.nothing-here button:hover { text-decoration: underline; }
 
 .popup .fields { display: grid; gap: 4px; }
+/* The copy icon is part of the value and stays at the end, as on every field. The eye goes before it and looks like it. */
+.fields .value { display: block; position: relative; }
+.fields .masked { display: block; padding-right: 24px; }
+.fields .reveal { background: none; border: 0; border-radius: var(--op-radius-control); color: var(--muted); cursor: pointer; display: flex; padding: 6px; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); }
+.fields .reveal op-icon { opacity: .45; }
+.fields .reveal:hover { background: var(--porcelain); color: var(--green-dark); }
+.fields .reveal:hover op-icon { opacity: 1; }
 .popup .settings { display: grid; gap: 12px; }
 /* The checkbox keeps a bottom margin for forms, which pushes it off the middle of a row. */
 .popup .settings op-checkbox { margin-bottom: -8px; }
@@ -32,7 +62,9 @@ body { background: var(--porcelain); max-height: 600px; min-height: 420px; }
 /* The generator of the web app. The title is in the bar above. */
 .popup .page { padding: 4px 12px 12px; }
 .popup .page op-page-head { display: none; }
-.popup .gen { gap: 14px; margin-top: 0; }
+.popup .gen { gap: 12px; margin-top: 0; }
+/* The space under a dropdown of the design system is for forms. The gap does that here. */
+.popup .gen op-select { margin-bottom: -16px; }
 
 .tabs { background: var(--white); border-top: 1px solid var(--line); bottom: 0; display: flex; margin-top: auto; position: sticky; z-index: 3; }
 .tabs button { align-items: center; background: none; border: 0; color: var(--muted); cursor: pointer; display: flex; flex: 1; flex-direction: column; font: 500 12px 'Red Hat Text', system-ui, sans-serif; gap: 2px; padding: 8px 0; }

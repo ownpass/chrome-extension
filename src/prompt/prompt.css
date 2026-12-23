@@ -7,3 +7,4 @@ op-prompt { display: block; }
 .prompt-top h2 { flex: 1; font-size: 19px; }
 .prompt-locked { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 16px; }
 .prompt-locked .btn { width: 100%; }
+.prompt-top + form { padding: 12px 16px 16px; }

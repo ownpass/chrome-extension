@@ -22,7 +22,7 @@ import { ask, remoteFlow } from './remote';
 
 setClipboardClearer(() => { void ask({ type: 'copied' }); });
 
-type View = 'vault' | 'item' | 'edit' | 'add' | 'generator' | 'settings' | 'server';
+type View = 'vault' | 'item' | 'edit' | 'add' | 'generator' | 'settings' | 'never' | 'server';
 
 /** The address typed last, kept in case the permission question closes the popup. */
 const PENDING = 'pendingServer';
@@ -32,7 +32,7 @@ export class OpPopup extends LightElement {
         session: { state: true }, list: { state: true }, search: { state: true }, view: { state: true }, error: { state: true },
         types: { state: true }, newType: { state: true }, typeSearch: { state: true },
         detail: { state: true }, shown: { state: true }, code: { state: true },
-        busy: { state: true }, address: { state: true }, pending: { state: true }, offerSave: { state: true }, linking: { state: true }, chosen: { state: true },
+        busy: { state: true }, address: { state: true }, pending: { state: true }, offerSave: { state: true }, never: { state: true }, deleting: { state: true }, linking: { state: true }, chosen: { state: true },
     };
 
     declare session: State | null;
@@ -54,6 +54,8 @@ export class OpPopup extends LightElement {
     /** A login seen on a page that could be saved. */
     declare pending: PendingSave | null;
     declare offerSave: boolean;
+    declare never: string[];
+    declare deleting: boolean;
     /** The person is choosing a saved login to use on this site too, and then confirming it. */
     declare linking: boolean;
     declare chosen: ItemSummary | null;
@@ -72,6 +74,8 @@ export class OpPopup extends LightElement {
         this.address = '';
         this.pending = null;
         this.offerSave = false;
+        this.never = [];
+        this.deleting = false;
         this.linking = false;
         this.chosen = null;
         this.types = [];
@@ -84,6 +88,7 @@ export class OpPopup extends LightElement {
 
     connectedCallback(): void {
         super.connectedCallback();
+        document.documentElement.classList.toggle('window', new URLSearchParams(location.search).has('window'));
         chrome.storage.session.onChanged.addListener(this.sessionChanged);
         void this.start();
     }
@@ -99,6 +104,11 @@ export class OpPopup extends LightElement {
         this.view = 'vault';
         void this.refreshState();
     };
+
+    /** Another screen starts at its top, not where the last one was scrolled to. */
+    protected updated(changed: Map<string, unknown>): void {
+        if (['view', 'newType', 'detail', 'linking', 'chosen'].some((name) => changed.has(name))) this.querySelector('.popup-body')?.scrollTo(0, 0);
+    }
 
     private async start(): Promise<void> {
         await this.guarded(async () => {
@@ -155,6 +165,12 @@ export class OpPopup extends LightElement {
 
     private async refreshState(): Promise<void> {
         await this.guarded(async () => this.show(await ask({ type: 'state' })));
+    }
+
+    /** A window that was only opened to unlock is done now: the box on the page takes over. */
+    private unlocked(): void {
+        if (new URLSearchParams(location.search).has('unlock')) window.close();
+        else void this.refreshState();
     }
 
     private act(type: 'lock' | 'logout' | 'cancelLogin'): void {
@@ -257,7 +273,9 @@ export class OpPopup extends LightElement {
         if ((this.view === 'item' || this.view === 'edit') && this.detail && session.status === 'unlocked') {
             return this.view === 'edit' ? this.renderForm(this.detail.type, this.detail) : this.renderDetail(this.detail);
         }
-        if (this.view === 'generator') return html`<op-generator></op-generator>`;
+        if (this.view === 'generator') return html`<op-generator compact></op-generator>`;
+
+        if (this.view === 'never') return this.renderNever();
 
         return this.view === 'settings' ? this.renderSettings(session) : this.renderStatus(session);
     }
@@ -268,6 +286,11 @@ export class OpPopup extends LightElement {
         this.chosen = null;
         this.error = '';
         this.search = '';
+        if (view === 'settings') void this.guarded(async () => { this.never = await ask({ type: 'neverList' }); });
+    }
+
+    private allowSite(origin: string): void {
+        void this.guarded(async () => { this.never = await ask({ type: 'allowSite', origin }); });
     }
 
     private async startAdd(typeId?: string): Promise<void> {
@@ -280,7 +303,8 @@ export class OpPopup extends LightElement {
     }
 
     private back(): void {
-        if (this.view === 'edit') this.view = 'item';
+        if (this.view === 'never') this.go('settings');
+        else if (this.view === 'edit') this.view = 'item';
         else if (this.view === 'add' && this.newType) this.newType = null;
         else this.view = 'vault';
         this.error = '';
@@ -290,6 +314,7 @@ export class OpPopup extends LightElement {
         await this.guarded(async () => {
             this.detail = await ask({ type: 'item', itemId: id });
             this.shown = new Set();
+            this.deleting = false;
             this.code = '';
             this.view = 'item';
             await this.tick();
@@ -309,7 +334,31 @@ export class OpPopup extends LightElement {
 
         return html`<div class="popup-pad fields">${fields.filter((f) => item.fields[f.name]).map((f) => this.renderValue(f, item.fields[f.name]!))}
             ${this.error ? html`<op-notice variant="error">${this.error}</op-notice>` : nothing}
-            ${item.canEdit ? html`<op-button block variant="quiet" @click=${() => { this.view = 'edit'; this.error = ''; }}>Edit</op-button>` : nothing}</div>`;
+            ${item.canEdit ? html`<op-button block variant="quiet" @click=${() => { this.view = 'edit'; this.error = ''; }}>Edit</op-button>` : nothing}
+            <op-button block variant="subtle" @click=${() => { this.deleting = true; }}>${item.owner ? 'Delete' : 'Remove'}</op-button>
+            ${this.renderDeleting(item)}</div>`;
+    }
+
+    private renderDeleting(item: ItemDetail): TemplateResult {
+        const close = () => { this.deleting = false; };
+
+        return html`<op-dialog ?open=${this.deleting} heading=${item.owner ? 'Delete this item?' : 'Remove this item?'} @op-close=${close}>
+            <p>${item.owner ? `"${item.name}" is deleted for you and for everyone it was shared with. This cannot be undone.`
+                : `"${item.name}" disappears from your list. Its owner keeps it.`}</p>
+            <op-button slot="actions" variant="quiet" @click=${close}>Cancel</op-button>
+            <op-button slot="actions" variant="danger" ?disabled=${this.busy} @click=${() => this.removeItem(item)}>${item.owner ? 'Delete' : 'Remove'}</op-button></op-dialog>`;
+    }
+
+    private removeItem(item: ItemDetail): void {
+        void this.guarded(async () => {
+            // Closed first, so a failure is shown on the item and not behind the question.
+            this.deleting = false;
+            await ask({ type: 'delete', itemId: item.id, revision: item.revision });
+            this.detail = null;
+            this.view = 'vault';
+            await this.load();
+            toast(item.owner ? 'Item deleted' : 'Item removed');
+        });
     }
 
     private renderValue(f: ItemField, value: string): TemplateResult {
@@ -329,9 +378,9 @@ export class OpPopup extends LightElement {
         const content = url ? html`<a href=${url} target="_blank" rel="noreferrer">${value}</a>`
             : f.otp ? html`${text}` : f.secret && f.type !== 'textarea' && !f.otp ? html`<op-password .value=${value} .shown=${!hidden}></op-password>` : text;
 
-        return html`<op-data-row label=${f.label} ?long=${f.type === 'textarea'}>
-            <op-copyable label=${`Copy ${f.label.toLowerCase()}`} ?mono=${f.secret === true || f.otp === true} @op-copy=${copy}>${content}</op-copyable>
-            ${f.secret && !f.otp ? html`<op-icon-button slot="tools" icon="eye" label=${`${hidden ? 'Show' : 'Hide'} ${f.label.toLowerCase()}`} @click=${toggle}></op-icon-button>` : nothing}</op-data-row>`;
+        return html`<op-data-row label=${f.label} ?long=${f.type === 'textarea'}><span class="value">
+            <op-copyable label=${`Copy ${f.label.toLowerCase()}`} ?mono=${f.secret === true || f.otp === true} @op-copy=${copy}>${f.secret && !f.otp ? html`<span class="masked">${content}</span>` : content}</op-copyable>
+            ${f.secret && !f.otp ? html`<button type="button" class="reveal" aria-label=${`${hidden ? 'Show' : 'Hide'} ${f.label.toLowerCase()}`} title=${`${hidden ? 'Show' : 'Hide'} ${f.label.toLowerCase()}`} @click=${toggle}><op-icon name="eye" size="16"></op-icon></button>` : nothing}</span></op-data-row>`;
     }
 
     private async saveChanges(event: Event, item: ItemDetail): Promise<void> {
@@ -388,14 +437,14 @@ export class OpPopup extends LightElement {
         const vault = this.view === 'vault' && session.status === 'unlocked';
         const adding = this.view === 'add' && session.status === 'unlocked';
         const open = (this.view === 'item' || this.view === 'edit') && session.status === 'unlocked' ? this.detail : null;
-        const title = open ? (this.view === 'edit' ? `Edit ${open.type.label.toLowerCase()}` : open.name) : vault ? (this.pending ? (this.pending.update ? 'Update password' : 'Save login') : 'Vault') : adding ? (this.newType ? `New ${this.newType.label.toLowerCase()}` : 'Add item') : this.view === 'settings' ? 'Settings' : this.view === 'generator' ? 'Generator' : 'OwnPass';
+        const title = open ? (this.view === 'edit' ? `Edit ${open.type.label.toLowerCase()}` : open.name) : vault ? (this.pending ? (this.pending.update ? 'Update password' : 'Save login') : 'Vault') : adding ? (this.newType ? `New ${this.newType.label.toLowerCase()}` : 'Add item') : this.view === 'settings' ? 'Settings' : this.view === 'generator' ? 'Generator' : this.view === 'never' ? 'Never save for' : 'OwnPass';
 
-        return html`<header class="popup-top">${adding || open ? html`<op-icon-button icon="back" label="Back" @click=${() => this.back()}></op-icon-button>` : nothing}${adding || open ? nothing : html`<img src="/icons/icon-48.png" alt="OwnPass">`}<h2>${title}</h2>
+        return html`<header class="popup-top">${adding || open || this.view === 'never' ? html`<op-icon-button icon="back" label="Back" @click=${() => this.back()}></op-icon-button>` : nothing}${adding || open || this.view === 'never' ? nothing : html`<img src="/icons/icon-48.png" alt="OwnPass">`}<h2>${title}</h2>
             ${session.status === 'unlocked' ? html`<op-icon-button icon="lock" label="Lock vault" @click=${() => this.act('lock')}></op-icon-button>` : nothing}</header>`;
     }
 
     private renderTabs(): TemplateResult {
-        const current = this.view === 'server' ? 'settings' : ['add', 'item', 'edit'].includes(this.view) ? 'vault' : this.view;
+        const current = this.view === 'server' || this.view === 'never' ? 'settings' : ['add', 'item', 'edit'].includes(this.view) ? 'vault' : this.view;
         const tab = (view: View, label: string, icon: TemplateResult) => html`<button type="button" aria-current=${current === view ? 'page' : 'false'}
             @click=${() => this.go(view)}><span>${icon}</span>${label}</button>`;
 
@@ -409,11 +458,26 @@ export class OpPopup extends LightElement {
                     <op-button slot="actions" size="small" variant="quiet" @click=${() => this.go('server')}>Change</op-button></op-list-row>
                 <op-list-row role="listitem" heading="Offer to save logins" detail="Reads the login forms you send on websites.">
                     <op-checkbox slot="actions" ?checked=${this.offerSave} aria-label="Offer to save logins" @op-change=${() => this.toggleOfferSave()}></op-checkbox></op-list-row>
+                ${this.never.length ? html`<op-list-row role="listitem" heading="Never save for" detail=${this.never.length === 1 ? '1 website' : `${this.never.length} websites`}>
+                    <op-button slot="actions" size="small" variant="quiet" aria-label="Manage the websites never saved for" @click=${() => this.go('never')}>Manage</op-button></op-list-row>` : nothing}
             </div>
             <op-button block variant="quiet" @click=${() => void chrome.tabs.create({ url: session.server ?? '' })}>Open the web vault</op-button>
             ${session.account && session.status !== 'signedOut' ? html`<div role="list"><op-list-row role="listitem" heading="Signed in as" detail=${session.account.email}>
                 <op-button slot="actions" size="small" variant="danger" @click=${() => this.act('logout')}>Log out</op-button></op-list-row></div>` : nothing}
             ${this.error ? html`<op-notice variant="error">${this.error}</op-notice>` : nothing}</div>`;
+    }
+
+    /** The websites a login is never offered to be saved for. */
+    private renderNever(): TemplateResult {
+        const search = this.search.trim().toLowerCase();
+        const found = this.never.map((origin) => ({ origin, host: new URL(origin).host })).filter((site) => site.host.includes(search));
+
+        return html`<div class="popup-search"><op-input type="search" search hide-label label="Search websites" placeholder="Search websites" autocomplete="off" autofocus
+                @op-input=${(e: CustomEvent<{ value: string }>) => { this.search = e.detail.value; }}></op-input></div>
+            ${this.error ? html`<op-notice variant="error">${this.error}</op-notice>` : nothing}
+            ${found.length ? html`<div class="popup-pad" role="list">${found.map((site) => html`<op-list-row role="listitem" heading=${site.host}>
+                    <op-button slot="actions" size="small" variant="quiet" aria-label=${`Remove ${site.host}`} @click=${() => this.allowSite(site.origin)}>Remove</op-button></op-list-row>`)}</div>`
+                : this.renderNothing(this.never.length ? 'No website matches your search.' : 'No websites.', this.never.length ? 'Try another address.' : 'OwnPass offers to save logins everywhere.')}`;
     }
 
     private renderServer(session: State): TemplateResult {
@@ -435,11 +499,11 @@ export class OpPopup extends LightElement {
                 await ask({ type: 'unlock', password });
 
                 return { account: session.account!, vaultKey: new Uint8Array(0), secretKey: new Uint8Array(0) };
-            }} .onUnlocked=${() => void this.refreshState()} .onLogout=${() => this.act('logout')}></op-unlock>`;
+            }} .onUnlocked=${() => this.unlocked()} .onLogout=${() => this.act('logout')}></op-unlock>`;
         }
         if (session.status === 'signedOut') {
             return html`${notice}<op-auth .compact=${true} .loginOnly=${true} .resume=${session.step} .newFlow=${remoteFlow} .clientName=${'The Chrome extension'}
-                .loadServer=${() => ask({ type: 'serverInfo' })} .onSignedIn=${() => void this.refreshState()}></op-auth>
+                .loadServer=${() => ask({ type: 'serverInfo' })} .onSignedIn=${() => this.unlocked()}></op-auth>
                 ${session.step ? html`<op-button block variant="subtle" @click=${() => this.act('cancelLogin')}>Start over</op-button>` : nothing}`;
         }
 
@@ -466,9 +530,8 @@ export class OpPopup extends LightElement {
             <div class="popup-search"><op-input type="search" search hide-label label="Search your vault" placeholder="Search your vault" autocomplete="off" autofocus
                 @op-input=${(e: CustomEvent<{ value: string }>) => { this.search = e.detail.value; }}></op-input></div>
             ${error}
-            ${words.length === 0 && list.site ? html`<h3>For ${list.site}</h3>${here.length ? this.renderList(here) : this.renderNothing('No login for this site.', 'Add one with the + button.')}
-                ${!here.length && list.items.some((i) => i.canAddSite && i.hasPassword) ? html`<div class="popup-search"><op-button block variant="quiet"
-                    @click=${() => { this.linking = true; this.search = ''; this.error = ''; }}>Use a saved login here</op-button></div>` : nothing}` : nothing}
+            ${words.length === 0 && list.site ? html`<h3>For ${list.site}</h3>${here.length ? this.renderList(here) : html`<p class="nothing-here">No login saved for this site.
+                ${list.items.some((i) => i.canAddSite && i.hasPassword) ? html`<button type="button" @click=${() => { this.linking = true; this.search = ''; this.error = ''; }}>Use an existing one</button>` : nothing}</p>`}` : nothing}
             ${rest.length ? html`<h3>${words.length ? 'Found' : 'Other items'}</h3>${this.renderList(rest)}` : words.length ? this.renderNothing('No item matches your search.', 'Try another name or username.') : nothing}`;
     }
 
@@ -511,7 +574,8 @@ export class OpPopup extends LightElement {
 
     private renderList(items: ItemSummary[]): TemplateResult {
         return html`<div class="entries">${items.map((item) => html`<div class="login" data-name=${item.name}>
-            <op-entry-card entryId=${item.id} heading=${item.name} detail=${item.username || item.type} @op-select=${() => void this.openItem(item.id)}><span slot="icon">${this.iconOf(item)}</span></op-entry-card>
+            <button type="button" class="open" @click=${() => void this.openItem(item.id)}>
+                <span class="tile">${this.iconOf(item)}</span><span class="text"><strong>${item.name}</strong><small>${item.username || item.type}</small></span></button>
             ${item.matches ? html`<op-button size="small" data-action="fill" @click=${() => this.fill(item)}>Fill</op-button>` : nothing}
             ${this.renderCopy(item)}</div>`)}</div>`;
     }

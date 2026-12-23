@@ -12,7 +12,7 @@ const CLIPBOARD = 'clear-clipboard';
 const CAPTURE = 'forget-capture';
 const PROMPT = 'prompt/prompt.html';
 /** The requests after which a page may have more or fewer logins. */
-const CHANGES = ['state', 'items', 'unlock', 'lock', 'logout', 'activate', 'verifyMfa', 'setServer', 'create', 'update', 'addSite', 'savePending', 'dismissPending'];
+const CHANGES = ['state', 'items', 'unlock', 'lock', 'logout', 'activate', 'verifyMfa', 'setServer', 'create', 'update', 'delete', 'addSite', 'savePending', 'dismissPending'];
 /** All the box on a page may ask. */
 const PROMPT_REQUESTS = ['state', 'pending', 'savePending', 'pendingPassword', 'dismissPending', 'openPopup'];
 
@@ -42,7 +42,9 @@ const controller = new Controller({
         await chrome.scripting.executeScript({ target: { tabId }, func: addPrompt, args: [chrome.runtime.getURL(PROMPT)] }).catch(() => undefined);
     },
     hidePrompt: async (tabId) => { await chrome.scripting.executeScript({ target: { tabId }, func: removePrompt }).catch(() => undefined); },
-    openPopup: () => openOwnPass(),
+    // Only the box on a page asks for this, to get the vault unlocked. Some browsers, such as Vivaldi, cannot open the
+    // popup, so this falls back to a window.
+    openPopup: () => openOwnPass(undefined, true),
     fill: async (tabId, origin, username, password, near) => {
         const [result] = await chrome.scripting.executeScript({ target: { tabId }, func: fillForm, args: [origin, username, password, near] });
 
@@ -54,14 +56,18 @@ const controller = new Controller({
 /**
  * Opens the popup under the toolbar button. A window without a toolbar, such as that of a sign in popup, an installed web
  * app or a full screen, cannot show it: OwnPass then gets a small window of its own, which is told which tab it is for.
+ * Such a window that was only opened to unlock closes itself afterwards.
  */
-async function openOwnPass(tab?: chrome.tabs.Tab): Promise<void> {
+async function openOwnPass(tab?: chrome.tabs.Tab, toUnlock = false): Promise<void> {
     try {
         await chrome.action.openPopup(tab ? { windowId: tab.windowId } : undefined);
-    } catch {
+    } catch (error) {
+        console.warn('OwnPass could not open its popup, so it opens a window.', error);
         const [current] = tab ? [tab] : await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-        const query = current?.id === undefined ? '' : `?tab=${current.id}`;
-        await chrome.windows.create({ url: chrome.runtime.getURL(`popup/popup.html${query}`), type: 'popup', width: 396, height: 640 });
+        const query = new URLSearchParams({ window: '1' });
+        if (current?.id !== undefined) query.set('tab', String(current.id));
+        if (toUnlock) query.set('unlock', '1');
+        await chrome.windows.create({ url: chrome.runtime.getURL(`popup/popup.html?${query}`), type: 'popup', width: 396, height: 640 });
     }
 }
 

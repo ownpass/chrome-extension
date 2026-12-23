@@ -21,8 +21,8 @@ export function renderOffer(pending: PendingSave, error: string, busy: boolean, 
     const field = (name: string, label: string, value: string, required = false) => html`<op-input name=${name} label=${label} ?required=${required} maxlength="2000" autocomplete="off" .value=${value}></op-input>`;
 
     return html`<form class="popup-pad form" @submit=${(e: Event) => { e.preventDefault(); save(e.target as HTMLFormElement, false); }}>
-        <op-list-row heading=${update ? update.name : pending.site} detail=${pending.username || 'No username'}><span slot="icon">${typeIcon('login')}</span></op-list-row>
-        ${update ? html`<p class="muted">You signed in with another password than the one saved. Replace it?</p>`
+        ${update ? html`<op-list-row heading=${update.name} detail=${pending.username || 'No username'}><span slot="icon">${typeIcon('login')}</span></op-list-row>
+                <p class="muted">You signed in with another password than the one saved. Replace it?</p>`
             : html`${field('name', 'Name', pending.site, true)}${field('username', 'Username', pending.username)}`}
         <op-secret-input name="password" label="Password" autocomplete="new-password" placeholder="As you typed it"
             @op-reveal=${async (e: CustomEvent<{ shown: boolean }>) => { const input = e.target as HTMLElement & { value: string }; if (e.detail.shown && input.value === '') input.value = await actions.password(); }}></op-secret-input>

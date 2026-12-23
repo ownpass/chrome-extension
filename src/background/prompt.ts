@@ -6,7 +6,7 @@ export function addPrompt(url: string): void {
     const frame = document.createElement('iframe');
     frame.src = url;
     frame.title = 'OwnPass';
-    frame.style.cssText = 'all: initial; display: block; width: 340px; height: 330px; border: 0; border-radius: 16px; box-shadow: 0 8px 32px rgb(0 38 62 / 30%); color-scheme: normal;';
+    frame.style.cssText = 'all: initial; display: block; width: 340px; height: 330px; max-height: calc(100vh - 32px); border: 0; border-radius: 16px; box-shadow: 0 8px 32px rgb(0 38 62 / 30%); color-scheme: normal;';
     host.style.cssText = 'all: initial; position: fixed; top: 16px; right: 16px; z-index: 2147483647;';
     // Closed, so the styles and scripts of the page leave the frame alone.
     host.attachShadow({ mode: 'closed' }).append(frame);

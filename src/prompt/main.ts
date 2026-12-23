@@ -35,7 +35,22 @@ class OpPrompt extends LightElement {
         super.connectedCallback();
         // Tells the page how high the frame has to be. Only the number leaves.
         new ResizeObserver(() => window.parent.postMessage({ ownpassHeight: document.body.scrollHeight }, '*')).observe(document.body);
-        void this.guarded(async () => {
+        chrome.storage.session.onChanged.addListener(this.sessionChanged);
+        void this.refresh();
+    }
+
+    disconnectedCallback(): void {
+        chrome.storage.session.onChanged.removeListener(this.sessionChanged);
+        super.disconnectedCallback();
+    }
+
+    /** The vault is unlocked or locked somewhere else, such as in the popup. */
+    private readonly sessionChanged = (changes: Record<string, chrome.storage.StorageChange>): void => {
+        if (changes.keys) void this.refresh();
+    };
+
+    private async refresh(): Promise<void> {
+        await this.guarded(async () => {
             const session: State = await ask({ type: 'state' });
             this.locked = session.status !== 'unlocked';
             this.pending = await ask({ type: 'pending' });
