@@ -21,6 +21,7 @@ class OpPrompt extends LightElement {
     declare saved: boolean;
     declare error: string;
     declare busy: boolean;
+    private poll?: ReturnType<typeof setInterval>;
 
     constructor() {
         super();
@@ -35,12 +36,15 @@ class OpPrompt extends LightElement {
         super.connectedCallback();
         // Tells the page how high the frame has to be. Only the number leaves.
         new ResizeObserver(() => window.parent.postMessage({ ownpassHeight: document.body.scrollHeight }, '*')).observe(document.body);
-        chrome.storage.session.onChanged.addListener(this.sessionChanged);
+        // Firefox does not give this box the session storage, so there it has to ask.
+        if (chrome.storage.session) chrome.storage.session.onChanged.addListener(this.sessionChanged);
+        else this.poll = setInterval(() => void this.checkLock(), 1000);
         void this.refresh();
     }
 
     disconnectedCallback(): void {
-        chrome.storage.session.onChanged.removeListener(this.sessionChanged);
+        chrome.storage.session?.onChanged.removeListener(this.sessionChanged);
+        clearInterval(this.poll);
         super.disconnectedCallback();
     }
 
@@ -48,6 +52,12 @@ class OpPrompt extends LightElement {
     private readonly sessionChanged = (changes: Record<string, chrome.storage.StorageChange>): void => {
         if (changes.keys) void this.refresh();
     };
+
+    /** Unlike "state", "locked" does not count as activity, so asking does not keep the vault unlocked. */
+    private async checkLock(): Promise<void> {
+        const locked = await ask({ type: 'locked' }).catch(() => this.locked);
+        if (locked !== this.locked && !this.busy) await this.refresh();
+    }
 
     private async refresh(): Promise<void> {
         await this.guarded(async () => {

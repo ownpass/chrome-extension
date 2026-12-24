@@ -14,7 +14,7 @@ const PROMPT = 'prompt/prompt.html';
 /** The requests after which a page may have more or fewer logins. */
 const CHANGES = ['state', 'items', 'unlock', 'lock', 'logout', 'activate', 'verifyMfa', 'setServer', 'create', 'update', 'delete', 'addSite', 'savePending', 'dismissPending'];
 /** All the box on a page may ask. */
-const PROMPT_REQUESTS = ['state', 'pending', 'savePending', 'pendingPassword', 'dismissPending', 'openPopup'];
+const PROMPT_REQUESTS = ['state', 'locked', 'pending', 'savePending', 'pendingPassword', 'dismissPending', 'openPopup'];
 
 // Both areas are for the pages of the extension only, never for scripts that run in web pages.
 void chrome.storage.session.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });

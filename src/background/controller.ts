@@ -668,6 +668,7 @@ export class Controller {
                 return this.fill(request.itemId, request.tabId);
             }
             case 'pending': return this.pendingSave();
+            case 'locked': return !this.memory.keys;
             case 'pendingPassword': return this.memory.keys ? this.memory.pending?.password ?? '' : '';
             case 'addSite': {
                 await this.touch();

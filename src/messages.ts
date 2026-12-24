@@ -29,6 +29,7 @@ export type Request =
     | { type: 'trustKey'; accountId: string }
     | { type: 'copied' }
     | { type: 'pending' }
+    | { type: 'locked' }
     | { type: 'savePending'; asNew: boolean } & SavedLogin
     | { type: 'pendingPassword' }
     | { type: 'dismissPending'; never: boolean }
@@ -133,6 +134,7 @@ export interface Responses {
     trustKey: null;
     copied: null;
     pending: PendingSave | null;
+    locked: boolean;
     savePending: null;
     pendingPassword: string;
     dismissPending: null;
