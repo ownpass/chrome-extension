@@ -49,7 +49,10 @@ html.window .add { right: max(14px, calc(50% - 176px)); }
 
 .popup .fields { display: grid; gap: 4px; }
 /* The copy icon is part of the value and stays at the end, as on every field. The eye goes before it and looks like it. */
-.fields .value { display: block; position: relative; }
+/* A long field keeps the line breaks of its value. The design system keeps those of the whole row, which would also show
+   the line breaks in the template as empty space. */
+.fields .value { display: block; position: relative; white-space: normal; }
+.fields op-data-row[long] op-copyable { white-space: pre-wrap; }
 .fields .masked { display: block; padding-right: 24px; }
 .fields .reveal { background: none; border: 0; border-radius: var(--op-radius-control); color: var(--muted); cursor: pointer; display: flex; padding: 6px; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); }
 .fields .reveal op-icon { opacity: .45; }
