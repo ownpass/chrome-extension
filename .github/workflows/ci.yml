@@ -23,6 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
       - name: Build the extension
@@ -31,10 +33,15 @@ jobs:
           mkdir -p dist
           docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/dist:/repo/chrome-extension/dist" ownpass-extension
           (cd dist && zip -r "../ownpass-chrome-${GITHUB_REF_NAME#v}.zip" .)
+      - run: sha256sum ownpass-chrome-*.zip > SHA256SUMS
+      # Signed proof that GitHub built these files from this commit: "gh attestation verify <file> --repo <repository>".
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: ownpass-chrome-*.zip
       - name: Take the release notes from the changelog
         run: |
           awk -v version="[${GITHUB_REF_NAME#v}]" '/^## / { on = ($2 == version); next } /^\[[^]]*\]: / { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           grep -q . "$RUNNER_TEMP/notes.md"
-      - run: gh release create "$GITHUB_REF_NAME" "ownpass-chrome-${GITHUB_REF_NAME#v}.zip" --verify-tag --notes-file "$RUNNER_TEMP/notes.md"
+      - run: gh release create "$GITHUB_REF_NAME" "ownpass-chrome-${GITHUB_REF_NAME#v}.zip" SHA256SUMS --verify-tag --notes-file "$RUNNER_TEMP/notes.md"
         env:
           GH_TOKEN: ${{ github.token }}

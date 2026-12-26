@@ -10,6 +10,10 @@ All notable changes to the OwnPass Chrome extension are listed here. The format 
 
 - A long field, such as an SSH key, no longer has large empty spaces around it.
 
+### Security
+
+- Releases carry a signed build attestation, so you can check that a download was built from this code.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added
